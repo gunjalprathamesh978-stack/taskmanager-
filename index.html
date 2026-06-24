@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task Manager</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#f4f4f4;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    padding:20px;
+}
+
+.container{
+    width:100%;
+    max-width:600px;
+    background:#fff;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.input-section{
+    display:flex;
+    gap:10px;
+}
+
+input{
+    flex:1;
+    padding:10px;
+    border:1px solid #ccc;
+    border-radius:5px;
+}
+
+button{
+    padding:10px 15px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+    color:white;
+}
+
+.add-btn{
+    background:#007bff;
+}
+
+.complete-btn{
+    background:green;
+}
+
+.delete-btn{
+    background:red;
+}
+
+.filters{
+    margin:15px 0;
+    display:flex;
+    gap:10px;
+    justify-content:center;
+}
+
+.filter-btn{
+    background:#6c757d;
+}
+
+.stats{
+    margin-bottom:15px;
+    display:flex;
+    justify-content:space-between;
+}
+
+ul{
+    list-style:none;
+}
+
+li{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    background:#eee;
+    padding:10px;
+    margin-bottom:10px;
+    border-radius:5px;
+}
+
+.completed{
+    text-decoration:line-through;
+    color:gray;
+}
+
+.task-actions{
+    display:flex;
+    gap:5px;
+}
+
+@media(max-width:500px){
+    .input-section{
+        flex-direction:column;
+    }
+
+    .stats{
+        flex-direction:column;
+        gap:5px;
+    }
+
+    .filters{
+        flex-wrap:wrap;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Task Manager</h1>
+
+    <div class="input-section">
+        <input type="text" id="taskInput" placeholder="Enter Task">
+        <button class="add-btn" onclick="addTask()">Add</button>
+    </div>
+
+    <div class="filters">
+        <button class="filter-btn" onclick="filterTasks('all')">All</button>
+        <button class="filter-btn" onclick="filterTasks('completed')">Completed</button>
+        <button class="filter-btn" onclick="filterTasks('pending')">Pending</button>
+    </div>
+
+    <div class="stats">
+        <p>Total Tasks: <span id="totalTasks">0</span></p>
+        <p>Completed Tasks: <span id="completedTasks">0</span></p>
+    </div>
+
+    <ul id="taskList"></ul>
+
+</div>
+
+<script>
+let tasks = [];
+let currentFilter = "all";
+
+window.onload = function(){
+    const savedTasks = localStorage.getItem("tasks");
+
+    if(savedTasks){
+        tasks = JSON.parse(savedTasks);
+    }
+
+    renderTasks();
+};
+
+function saveTasks(){
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function addTask(){
+
+    const taskInput = document.getElementById("taskInput");
+    const text = taskInput.value.trim();
+
+    if(text === ""){
+        alert("Enter a task");
+        return;
+    }
+
+    tasks.push({
+        text:text,
+        completed:false
+    });
+
+    taskInput.value = "";
+
+    saveTasks();
+    renderTasks();
+}
+
+function renderTasks(){
+
+    const taskList = document.getElementById("taskList");
+    taskList.innerHTML = "";
+
+    let filteredTasks = tasks;
+
+    if(currentFilter === "completed"){
+        filteredTasks = tasks.filter(task => task.completed);
+    }
+    else if(currentFilter === "pending"){
+        filteredTasks = tasks.filter(task => !task.completed);
+    }
+
+    filteredTasks.forEach((task,index)=>{
+
+        const li = document.createElement("li");
+
+        const span = document.createElement("span");
+        span.textContent = task.text;
+
+        if(task.completed){
+            span.classList.add("completed");
+        }
+
+        const actions = document.createElement("div");
+        actions.classList.add("task-actions");
+
+        const completeBtn = document.createElement("button");
+        completeBtn.textContent = "✓";
+        completeBtn.classList.add("complete-btn");
+
+        completeBtn.onclick = () => {
+            const originalIndex = tasks.findIndex(
+                t => t.text === task.text && t.completed === task.completed
+            );
+
+            tasks[originalIndex].completed =
+            !tasks[originalIndex].completed;
+
+            saveTasks();
+            renderTasks();
+        };
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.classList.add("delete-btn");
+
+        deleteBtn.onclick = () => {
+            const originalIndex = tasks.findIndex(
+                t => t.text === task.text && t.completed === task.completed
+            );
+
+            tasks.splice(originalIndex,1);
+
+            saveTasks();
+            renderTasks();
+        };
+
+        actions.appendChild(completeBtn);
+        actions.appendChild(deleteBtn);
+
+        li.appendChild(span);
+        li.appendChild(actions);
+
+        taskList.appendChild(li);
+    });
+
+    updateCounts();
+}
+
+function updateCounts(){
+
+    document.getElementById("totalTasks").textContent =
+        tasks.length;
+
+    document.getElementById("completedTasks").textContent =
+        tasks.filter(task => task.completed).length;
+}
+
+function filterTasks(type){
+    currentFilter = type;
+    renderTasks();
+}
+
+document.getElementById("taskInput")
+.addEventListener("keypress",function(e){
+
+    if(e.key === "Enter"){
+        addTask();
+    }
+});
+</script>
+
+</body>
+</html>
